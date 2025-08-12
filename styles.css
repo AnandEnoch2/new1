@@ -1,0 +1,129 @@
+/* Custom CSS for responsive design and mobile optimization */
+
+/* Base responsive styles */
+@media (max-width: 768px) {
+    .main .block-container {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+        max-width: 100% !important;
+    }
+    
+    .stColumns {
+        flex-direction: column !important;
+    }
+    
+    .stColumns > div {
+        width: 100% !important;
+        margin-bottom: 1rem;
+    }
+}
+
+/* Form styling */
+.stForm {
+    background-color: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+/* Button styling */
+.stButton > button {
+    width: 100%;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    transition: background-color 0.3s ease;
+}
+
+.stButton > button:hover {
+    background-color: #0056b3;
+}
+
+/* Metric cards */
+.metric-container {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1rem;
+    border-radius: 8px;
+    color: white;
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+/* Alert styling */
+.alert-success {
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+    border-radius: 4px;
+}
+
+.alert-danger {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+    border-radius: 4px;
+}
+
+.alert-warning {
+    background-color: #fff3cd;
+    border: 1px solid #ffeaa7;
+    color: #856404;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+    border-radius: 4px;
+}
+
+/* Card styling */
+.card {
+    background-color: white;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Navigation styling */
+.sidebar .sidebar-content {
+    background: linear-gradient(180deg, #2c3e50 0%, #3498db 100%);
+}
+
+/* Mobile optimizations */
+@media (max-width: 480px) {
+    .stMetric {
+        font-size: 0.9rem;
+    }
+    
+    .stMetric > div {
+        text-align: center;
+    }
+    
+    .stSelectbox > div {
+        width: 100% !important;
+    }
+    
+    .stTextInput > div {
+        width: 100% !important;
+    }
+    
+    .stNumberInput > div {
+        width: 100% !important;
+    }
+    
+    /* Make tables scrollable on mobile */
+    .stDataFrame {
+        overflow-x: auto;
+    }
+    
+    /* Reduce padding on mobile */
+    .element-container {
+        margin-bottom: 0.5rem !important;
+    }
+}

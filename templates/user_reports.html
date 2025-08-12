@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}My Health Reports - {{ user.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-chart-line"></i> My Health Reports</h1>
+                <p class="text-muted">Track your heart health assessments over time</p>
+            </div>
+            <div>
+                <a href="{{ url_for('user_predict') }}" class="btn btn-primary me-2">
+                    <i class="fas fa-plus"></i> New Assessment
+                </a>
+                <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if tests %}
+    <!-- Statistics Overview -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ tests|length }}</h3>
+                    <p class="card-text">Total Assessments</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-success">{{ tests|selectattr('risk_level', 'equalto', 'Low')|list|length }}</h3>
+                    <p class="card-text">Low Risk</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-warning">{{ tests|selectattr('risk_level', 'equalto', 'Moderate')|list|length }}</h3>
+                    <p class="card-text">Moderate Risk</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-danger">{{ (tests|selectattr('risk_level', 'equalto', 'High')|list|length) + (tests|selectattr('risk_level', 'equalto', 'Very High')|list|length) }}</h3>
+                    <p class="card-text">High Risk</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Risk Level</th>
+                            <th>Probability</th>
+                            <th>Confidence</th>
+                            <th>Key Parameters</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for test in tests %}
+                        <tr>
+                            <td>
+                                <strong>{{ test.test_date.strftime('%b %d, %Y') }}</strong><br>
+                                <small class="text-muted">{{ test.test_date.strftime('%I:%M %p') }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if test.risk_level == 'Low' %}success{% elif test.risk_level == 'Moderate' %}warning{% else %}danger{% endif %}">
+                                    {{ test.risk_level }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ "%.1f"|format(test.risk_probability * 100) }}%</strong>
+                            </td>
+                            <td>
+                                {{ "%.1f"|format(test.confidence * 100) }}%
+                            </td>
+                            <td>
+                                <small>
+                                    Age: {{ test.age }} | BP: {{ test.resting_bp }} | Chol: {{ test.cholesterol }}<br>
+                                    Max HR: {{ test.max_hr }} | {{ 'Male' if test.sex == 'M' else 'Female' }}
+                                </small>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewTestDetails({{ test.id }})">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="btn btn-sm btn-outline-success ms-1" onclick="downloadTestPDF({{ test.id }}, '{{ user.full_name }}')">
+                                    <i class="fas fa-download"></i> PDF
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test Details Modal -->
+    <div class="modal fade" id="testDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Assessment Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="testDetailsBody">
+                    <!-- Test details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+    <!-- No Reports State -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-chart-line fa-4x text-muted mb-4"></i>
+                    <h3>No Health Assessments Yet</h3>
+                    <p class="text-muted">Take your first heart health assessment to start tracking your cardiovascular health.</p>
+                    <a href="{{ url_for('user_predict') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-stethoscope"></i> Start First Assessment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+<script>
+function viewTestDetails(testId) {
+    // Find the test data
+    const tests = {{ tests|tojson if tests else '[]' }};
+    const test = tests.find(t => t.id === testId);
+    
+    if (test) {
+        const detailsHtml = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Assessment Parameters</h6>
+                    <table class="table table-sm">
+                        <tr><td><strong>Age:</strong></td><td>${test.age}</td></tr>
+                        <tr><td><strong>Sex:</strong></td><td>${test.sex === 'M' ? 'Male' : 'Female'}</td></tr>
+                        <tr><td><strong>Chest Pain Type:</strong></td><td>${test.chest_pain_type}</td></tr>
+                        <tr><td><strong>Resting BP:</strong></td><td>${test.resting_bp} mmHg</td></tr>
+                        <tr><td><strong>Cholesterol:</strong></td><td>${test.cholesterol} mg/dl</td></tr>
+                        <tr><td><strong>Fasting Blood Sugar:</strong></td><td>${test.fasting_bs === '1' ? 'High' : 'Normal'}</td></tr>
+                        <tr><td><strong>Resting ECG:</strong></td><td>${test.resting_ecg}</td></tr>
+                        <tr><td><strong>Max Heart Rate:</strong></td><td>${test.max_hr}</td></tr>
+                        <tr><td><strong>Exercise Angina:</strong></td><td>${test.exercise_angina === 'Y' ? 'Yes' : 'No'}</td></tr>
+                        <tr><td><strong>Oldpeak:</strong></td><td>${test.oldpeak}</td></tr>
+                        <tr><td><strong>ST Slope:</strong></td><td>${test.st_slope}</td></tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6>Assessment Results</h6>
+                    <div class="alert alert-${test.risk_level === 'Low' ? 'success' : test.risk_level === 'Moderate' ? 'warning' : 'danger'}">
+                        <h5>${test.risk_level} Risk</h5>
+                        <p><strong>Probability:</strong> ${(test.risk_probability * 100).toFixed(1)}%</p>
+                        <p><strong>Confidence:</strong> ${(test.confidence * 100).toFixed(1)}%</p>
+                        <p><strong>Date:</strong> ${new Date(test.test_date_str).toLocaleDateString()}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('testDetailsBody').innerHTML = detailsHtml;
+        new bootstrap.Modal(document.getElementById('testDetailsModal')).show();
+    }
+}
+
+function downloadTestPDF(testId, userName) {
+    // Find the test data
+    const tests = {{ tests|tojson if tests else '[]' }};
+    const test = tests.find(t => t.id === testId);
+    
+    if (test) {
+        // Show loading indicator
+        const button = event.target.closest('button');
+        const originalHtml = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+        button.disabled = true;
+        
+        // Prepare data for PDF generation
+        const pdfData = {
+            user_name: userName,
+            test_id: testId,
+            age: test.age,
+            sex: test.sex,
+            chest_pain_type: test.chest_pain_type,
+            resting_bp: test.resting_bp,
+            cholesterol: test.cholesterol,
+            fasting_bs: test.fasting_bs,
+            resting_ecg: test.resting_ecg,
+            max_hr: test.max_hr,
+            exercise_angina: test.exercise_angina,
+            oldpeak: test.oldpeak,
+            st_slope: test.st_slope,
+            risk_probability: test.risk_probability,
+            confidence: test.confidence,
+            risk_level: test.risk_level,
+            test_date: test.test_date_str
+        };
+        
+        // Generate PDF
+        fetch('/generate_user_report', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(pdfData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Convert base64 to blob and force download (no preview)
+                const byteCharacters = atob(data.pdf_data);
+                const byteNumbers = new Array(byteCharacters.length);
+                for (let i = 0; i < byteCharacters.length; i++) {
+                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                }
+                const byteArray = new Uint8Array(byteNumbers);
+                
+                // Use application/octet-stream to force download without preview
+                const blob = new Blob([byteArray], {type: 'application/octet-stream'});
+                
+                // Create download link and force download
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = data.filename;
+                a.target = '_self';  // Ensure it doesn't open in new tab
+                document.body.appendChild(a);
+                a.click();
+                
+                // Clean up immediately
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                }, 100);
+            } else {
+                alert('Error generating PDF: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error generating PDF. Please try again.');
+        })
+        .finally(() => {
+            // Restore button
+            button.innerHTML = originalHtml;
+            button.disabled = false;
+        });
+    }
+}
+</script>
+{% endblock %}

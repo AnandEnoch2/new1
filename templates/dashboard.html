@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Heart Disease Prediction System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-tachometer-alt"></i> Dashboard
+            <small class="text-muted">Welcome, {{ session.current_admin.full_name }}</small>
+        </h1>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Total Patients</h6>
+                        <h2 class="mb-0">{{ stats.total_patients if stats else 0 }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Total Tests</h6>
+                        <h2 class="mb-0">{{ stats.total_tests if stats else 0 }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-stethoscope fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">High Risk Cases</h6>
+                        <h2 class="mb-0">{{ stats.high_risk_tests if stats else 0 }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Risk Ratio</h6>
+                        <h2 class="mb-0">
+                            {% if stats and stats.total_tests > 0 %}
+                                {{ "%.1f"|format((stats.high_risk_tests / stats.total_tests) * 100) }}%
+                            {% else %}
+                                0.0%
+                            {% endif %}
+                        </h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-pie fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Statistics Row -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-secondary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Registered Users</h6>
+                        <h2 class="mb-0">{{ stats.total_users if stats else 0 }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-user-friends fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-dark text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">User Self-Assessments</h6>
+                        <h2 class="mb-0">{{ stats.user_tests if stats else 0 }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-user-check fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <h6 class="card-title">User Management</h6>
+                <a href="{{ url_for('admin_user_reports') }}" class="btn btn-primary">
+                    <i class="fas fa-chart-line"></i> View User Reports
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Tests -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-clock"></i> Recent Tests
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if stats and stats.recent_tests %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Patient</th>
+                                    <th>Age</th>
+                                    <th>Risk Level</th>
+                                    <th>Probability</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for test in stats.recent_tests %}
+                                <tr>
+                                    <td>{{ test.date if test.date else 'N/A' }}</td>
+                                    <td>
+                                        {% if test.patient_name %}
+                                            {{ test.patient_name }}
+                                        {% else %}
+                                            Patient ID: {{ test.patient_id }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ test.age }}</td>
+                                    <td>
+                                        {% set risk_level = test.risk_level if test.risk_level else 'Unknown' %}
+                                        {% if risk_level == 'Very High' %}
+                                            <span class="badge bg-danger">{{ risk_level }}</span>
+                                        {% elif risk_level == 'High' %}
+                                            <span class="badge bg-warning">{{ risk_level }}</span>
+                                        {% elif risk_level == 'Moderate' %}
+                                            <span class="badge bg-info">{{ risk_level }}</span>
+                                        {% else %}
+                                            <span class="badge bg-success">{{ risk_level }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ "%.1f"|format(test.risk_probability * 100) }}%</td>
+                                    <td>
+                                        {% if test.prediction == 1 %}
+                                            <span class="text-danger">
+                                                <i class="fas fa-exclamation-triangle"></i> Risk Detected
+                                            </span>
+                                        {% else %}
+                                            <span class="text-success">
+                                                <i class="fas fa-check-circle"></i> Low Risk
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <p>No recent tests found</p>
+                        <a href="{{ url_for('prediction') }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Start New Assessment
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-rocket"></i> Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('add_patient') }}" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="fas fa-user-plus"></i><br>
+                            Add Patient
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('prediction') }}" class="btn btn-outline-success w-100 mb-2">
+                            <i class="fas fa-stethoscope"></i><br>
+                            New Assessment
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('patients') }}" class="btn btn-outline-info w-100 mb-2">
+                            <i class="fas fa-users"></i><br>
+                            View Patients
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('prevention') }}" class="btn btn-outline-warning w-100 mb-2">
+                            <i class="fas fa-shield-alt"></i><br>
+                            Prevention Info
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

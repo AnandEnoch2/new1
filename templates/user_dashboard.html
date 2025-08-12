@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Heart Disease Prediction System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-user"></i> Welcome, {{ user.full_name }}!</h1>
+                <p class="text-muted">Your personal health dashboard</p>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title"><i class="fas fa-heartbeat"></i> Heart Health Assessment</h5>
+                <p class="card-text">
+                    Take control of your heart health with our AI-powered prediction system. Input your health parameters 
+                    to get an instant cardiovascular risk assessment and personalized recommendations.
+                </p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('user_predict') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-stethoscope"></i> Start Health Assessment
+                    </a>
+                    <a href="{{ url_for('user_reports') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-chart-line"></i> View My Reports ({{ tests|length if tests else 0 }})
+                    </a>
+                </div>
+                
+                {% if tests %}
+                <div class="mt-4">
+                    <h6><i class="fas fa-history"></i> Recent Assessment</h6>
+                    {% set latest_test = tests[0] %}
+                    <div class="alert alert-{{ 'danger' if latest_test.risk_level in ['High', 'Very High'] else 'warning' if latest_test.risk_level == 'Moderate' else 'success' }}">
+                        <strong>{{ latest_test.test_date.strftime('%B %d, %Y') }}:</strong> 
+                        {{ latest_test.risk_level }} Risk ({{ "%.1f"|format(latest_test.risk_probability * 100) }}%)
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-title"><i class="fas fa-user-circle"></i> Account Info</h6>
+                <p><strong>Username:</strong> {{ user.username }}</p>
+                <p><strong>Email:</strong> {{ user.email }}</p>
+                <p class="mb-0"><strong>Member since:</strong> Today</p>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6 class="card-title"><i class="fas fa-heart"></i> Heart Health Tips</h6>
+                <ul class="list-unstyled small">
+                    <li><i class="fas fa-check text-success"></i> Exercise regularly</li>
+                    <li><i class="fas fa-check text-success"></i> Eat a balanced diet</li>
+                    <li><i class="fas fa-check text-success"></i> Monitor blood pressure</li>
+                    <li><i class="fas fa-check text-success"></i> Avoid smoking</li>
+                    <li><i class="fas fa-check text-success"></i> Manage stress</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

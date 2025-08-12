@@ -1,0 +1,530 @@
+{% extends "base.html" %}
+
+{% block title %}Heart Disease Prediction - Heart Disease Prediction System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-stethoscope"></i> Heart Disease Risk Assessment
+        </h1>
+    </div>
+</div>
+
+{% if not current_patient %}
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-warning">
+                <h5><i class="fas fa-exclamation-triangle"></i> No Patient Selected</h5>
+                <p>Please select a patient from the patient management page before conducting an assessment.</p>
+                <a href="{{ url_for('patients') }}" class="btn btn-primary">
+                    <i class="fas fa-users"></i> Go to Patient Management
+                </a>
+                <a href="{{ url_for('add_patient') }}" class="btn btn-success ms-2">
+                    <i class="fas fa-user-plus"></i> Add New Patient
+                </a>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <strong>Selected Patient:</strong> {{ current_patient.full_name }}
+                <a href="{{ url_for('patients') }}" class="btn btn-sm btn-outline-primary ms-3">
+                    <i class="fas fa-exchange-alt"></i> Change Patient
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title mb-4">🏥 Comprehensive Cardiac Assessment</h5>
+            
+            <form id="prediction-form">
+                <!-- Tabs Navigation -->
+                <ul class="nav nav-tabs mb-4" id="assessment-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="demographics-tab" data-bs-toggle="tab" data-bs-target="#demographics" type="button">
+                            📋 Demographics & History
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="symptoms-tab" data-bs-toggle="tab" data-bs-target="#symptoms" type="button">
+                            💓 Symptoms & Pain
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="vitals-tab" data-bs-toggle="tab" data-bs-target="#vitals" type="button">
+                            🩺 Vital Signs & Physical
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="laboratory-tab" data-bs-toggle="tab" data-bs-target="#laboratory" type="button">
+                            🧪 Laboratory Tests
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="cardiac-tab" data-bs-toggle="tab" data-bs-target="#cardiac" type="button">
+                            ⚡ Cardiac Tests & Imaging
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Tab Content -->
+                <div class="tab-content" id="assessment-tab-content">
+                    <!-- Demographics Tab -->
+                    <div class="tab-pane fade show active" id="demographics" role="tabpanel">
+                        <h6>Patient Demographics & Medical History</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Age *</label>
+                                    <input type="number" class="form-control" name="age" min="1" max="120" value="50" required>
+                                    <small class="form-text text-muted">Patient's current age in years</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Biological Sex *</label>
+                                    <select class="form-select" name="sex" required>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                    </select>
+                                </div>
+                                <h6 class="mt-4">Medical History</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Family History of Heart Disease</label>
+                                    <select class="form-select" name="family_history">
+                                        <option value="No">No</option>
+                                        <option value="Yes">Yes</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">History of Diabetes</label>
+                                    <select class="form-select" name="diabetes_history">
+                                        <option value="No">No</option>
+                                        <option value="Type 1">Type 1</option>
+                                        <option value="Type 2">Type 2</option>
+                                        <option value="Pre-diabetes">Pre-diabetes</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Height (cm)</label>
+                                    <input type="number" class="form-control" name="height" min="100" max="250" value="170">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Weight (kg)</label>
+                                    <input type="number" class="form-control" name="weight" min="30" max="300" value="70">
+                                </div>
+                                <h6 class="mt-4">Lifestyle Factors</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Smoking Status</label>
+                                    <select class="form-select" name="smoking_status">
+                                        <option value="Never">Never</option>
+                                        <option value="Former">Former</option>
+                                        <option value="Current">Current</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Alcohol Consumption</label>
+                                    <select class="form-select" name="alcohol_consumption">
+                                        <option value="None">None</option>
+                                        <option value="Light">Light</option>
+                                        <option value="Moderate">Moderate</option>
+                                        <option value="Heavy">Heavy</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Symptoms Tab -->
+                    <div class="tab-pane fade" id="symptoms" role="tabpanel">
+                        <h6>Chest Pain & Cardiac Symptoms</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Chest Pain Type *</label>
+                                    <select class="form-select" name="chest_pain" required>
+                                        <option value="Asymptomatic">Asymptomatic</option>
+                                        <option value="Typical Angina">Typical Angina</option>
+                                        <option value="Atypical Angina">Atypical Angina</option>
+                                        <option value="Non-anginal Pain">Non-anginal Pain</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Chest Pain Frequency</label>
+                                    <select class="form-select" name="chest_pain_frequency">
+                                        <option value="Never">Never</option>
+                                        <option value="Rarely">Rarely</option>
+                                        <option value="Sometimes">Sometimes</option>
+                                        <option value="Often">Often</option>
+                                        <option value="Daily">Daily</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Shortness of Breath</label>
+                                    <select class="form-select" name="shortness_breath">
+                                        <option value="No">No</option>
+                                        <option value="With Exertion">With Exertion</option>
+                                        <option value="At Rest">At Rest</option>
+                                        <option value="Both">Both</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Exercise Induced Angina *</label>
+                                    <select class="form-select" name="exercise_angina" required>
+                                        <option value="No">No</option>
+                                        <option value="Yes">Yes</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Heart Palpitations</label>
+                                    <select class="form-select" name="palpitations">
+                                        <option value="No">No</option>
+                                        <option value="Occasionally">Occasionally</option>
+                                        <option value="Frequently">Frequently</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Fatigue Level</label>
+                                    <select class="form-select" name="fatigue_level">
+                                        <option value="Normal">Normal</option>
+                                        <option value="Mild">Mild</option>
+                                        <option value="Moderate">Moderate</option>
+                                        <option value="Severe">Severe</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vital Signs Tab -->
+                    <div class="tab-pane fade" id="vitals" role="tabpanel">
+                        <h6>Vital Signs & Physical Examination</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Systolic Blood Pressure (mm Hg) *</label>
+                                    <input type="number" class="form-control" name="resting_bp_systolic" min="80" max="250" value="120" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Diastolic Blood Pressure (mm Hg)</label>
+                                    <input type="number" class="form-control" name="resting_bp_diastolic" min="40" max="150" value="80">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Resting Heart Rate (bpm)</label>
+                                    <input type="number" class="form-control" name="resting_hr" min="40" max="150" value="70">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Maximum Heart Rate During Exercise *</label>
+                                    <input type="number" class="form-control" name="max_hr" min="60" max="220" value="150" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Respiratory Rate (breaths/min)</label>
+                                    <input type="number" class="form-control" name="respiratory_rate" min="8" max="40" value="16">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Oxygen Saturation (%)</label>
+                                    <input type="number" class="form-control" name="oxygen_saturation" min="70" max="100" value="98">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Laboratory Tab -->
+                    <div class="tab-pane fade" id="laboratory" role="tabpanel">
+                        <h6>Laboratory & Blood Tests</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Total Cholesterol (mg/dl) *</label>
+                                    <input type="number" class="form-control" name="cholesterol" min="100" max="600" value="200" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">HDL Cholesterol (mg/dl)</label>
+                                    <input type="number" class="form-control" name="hdl_cholesterol" min="20" max="100" value="50">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">LDL Cholesterol (mg/dl)</label>
+                                    <input type="number" class="form-control" name="ldl_cholesterol" min="50" max="400" value="120">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Triglycerides (mg/dl)</label>
+                                    <input type="number" class="form-control" name="triglycerides" min="50" max="800" value="150">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Fasting Blood Sugar > 120 mg/dl *</label>
+                                    <select class="form-select" name="fasting_bs" required>
+                                        <option value="No">No</option>
+                                        <option value="Yes">Yes</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">HbA1c (%)</label>
+                                    <input type="number" class="form-control" name="hba1c" min="4.0" max="15.0" step="0.1" value="5.5">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Serum Creatinine (mg/dl)</label>
+                                    <input type="number" class="form-control" name="creatinine" min="0.5" max="5.0" step="0.1" value="1.0">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">C-Reactive Protein (mg/L)</label>
+                                    <input type="number" class="form-control" name="c_reactive_protein" min="0.0" max="50.0" step="0.1" value="2.0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cardiac Tests Tab -->
+                    <div class="tab-pane fade" id="cardiac" role="tabpanel">
+                        <h6>Cardiac Tests & Imaging</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Resting ECG Results *</label>
+                                    <select class="form-select" name="resting_ecg" required>
+                                        <option value="Normal">Normal</option>
+                                        <option value="ST-T Wave Abnormality">ST-T Wave Abnormality</option>
+                                        <option value="Left Ventricular Hypertrophy">Left Ventricular Hypertrophy</option>
+                                        <option value="Atrial Fibrillation">Atrial Fibrillation</option>
+                                        <option value="Other Abnormality">Other Abnormality</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Stress Test Result</label>
+                                    <select class="form-select" name="stress_test_result">
+                                        <option value="Not Done">Not Done</option>
+                                        <option value="Normal">Normal</option>
+                                        <option value="Abnormal">Abnormal</option>
+                                        <option value="Inconclusive">Inconclusive</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">ST Depression (Oldpeak) *</label>
+                                    <input type="number" class="form-control" name="oldpeak" min="0.0" max="10.0" step="0.1" value="1.0" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">ST Slope *</label>
+                                    <select class="form-select" name="st_slope" required>
+                                        <option value="Upsloping">Upsloping</option>
+                                        <option value="Flat">Flat</option>
+                                        <option value="Downsloping">Downsloping</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Echocardiogram</label>
+                                    <select class="form-select" name="echocardiogram">
+                                        <option value="Not Done">Not Done</option>
+                                        <option value="Normal">Normal</option>
+                                        <option value="Mild Dysfunction">Mild Dysfunction</option>
+                                        <option value="Moderate Dysfunction">Moderate Dysfunction</option>
+                                        <option value="Severe Dysfunction">Severe Dysfunction</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Ejection Fraction (%)</label>
+                                    <input type="number" class="form-control" name="ejection_fraction" min="10" max="80" value="55">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Coronary Calcium Score</label>
+                                    <input type="number" class="form-control" name="calcium_score" min="0" max="1000" value="0">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Previous Heart Attack</label>
+                                    <select class="form-select" name="previous_mi">
+                                        <option value="No">No</option>
+                                        <option value="Yes - Within 1 year">Yes - Within 1 year</option>
+                                        <option value="Yes - 1-5 years ago">Yes - 1-5 years ago</option>
+                                        <option value="Yes - >5 years ago">Yes - >5 years ago</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prediction Button -->
+                <div class="mt-4 text-center">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-stethoscope"></i> Predict Heart Disease Risk
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results-section" class="mt-4" style="display: none;"></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('prediction-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const form = e.target;
+    const formData = new FormData(form);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    // Show loading state
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+    
+    try {
+        const response = await fetch('{{ url_for("predict") }}', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayResults(result);
+        } else {
+            showError(result.error || 'An error occurred during prediction');
+        }
+    } catch (error) {
+        showError('Network error: ' + error.message);
+    } finally {
+        // Reset button
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-stethoscope"></i> Predict Heart Disease Risk';
+    }
+});
+
+function displayResults(result) {
+    const resultsSection = document.getElementById('results-section');
+    
+    const riskColor = result.risk_level === 'Very High' ? 'danger' : 
+                     result.risk_level === 'High' ? 'warning' :
+                     result.risk_level === 'Moderate' ? 'info' : 'success';
+    
+    const predictionText = result.prediction === 1 ? 'Heart Disease Risk Detected' : 'Low Heart Disease Risk';
+    const predictionIcon = result.prediction === 1 ? 'exclamation-triangle' : 'check-circle';
+    const predictionColor = result.prediction === 1 ? 'danger' : 'success';
+    
+    resultsSection.innerHTML = `
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Prediction Results</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <div class="alert alert-${predictionColor}">
+                                <i class="fas fa-${predictionIcon} fa-2x mb-2"></i>
+                                <h5>${predictionText}</h5>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <h6>Risk Probability</h6>
+                            <div class="display-6 text-${riskColor}">${result.risk_probability.toFixed(1)}%</div>
+                            <span class="badge bg-${riskColor}">${result.risk_level} Risk</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <h6>Prediction Confidence</h6>
+                            <div class="display-6">${result.confidence.toFixed(1)}%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h6><i class="fas fa-shield-alt"></i> Prevention Recommendations</h6>
+                    <div class="alert alert-${result.recommendations.priority === 'high' ? 'danger' : result.recommendations.priority === 'moderate' ? 'warning' : 'info'}">
+                        <strong>Focus:</strong> ${result.recommendations.lifestyle_focus}<br>
+                        <ul class="mt-2 mb-0">
+                            ${result.recommendations.immediate_actions.map(action => `<li>${action}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mt-3 text-center">
+                    <button class="btn btn-success" onclick="generateReport(${JSON.stringify(result).replace(/"/g, '&quot;')})">
+                        <i class="fas fa-file-pdf"></i> Generate PDF Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    resultsSection.style.display = 'block';
+    resultsSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+function showError(message) {
+    const resultsSection = document.getElementById('results-section');
+    resultsSection.innerHTML = `
+        <div class="alert alert-danger">
+            <h5><i class="fas fa-exclamation-triangle"></i> Error</h5>
+            <p>${message}</p>
+        </div>
+    `;
+    resultsSection.style.display = 'block';
+    resultsSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function generateReport(result) {
+    const form = document.getElementById('prediction-form');
+    const formData = new FormData(form);
+    
+    const reportData = {
+        age: parseInt(formData.get('age')),
+        sex: formData.get('sex'),
+        chest_pain: formData.get('chest_pain'),
+        resting_bp: parseInt(formData.get('resting_bp_systolic')),
+        cholesterol: parseInt(formData.get('cholesterol')),
+        fasting_bs: formData.get('fasting_bs'),
+        resting_ecg: formData.get('resting_ecg'),
+        max_hr: parseInt(formData.get('max_hr')),
+        exercise_angina: formData.get('exercise_angina'),
+        oldpeak: parseFloat(formData.get('oldpeak')),
+        st_slope: formData.get('st_slope'),
+        prediction: result.prediction,
+        risk_probability: result.risk_probability
+    };
+    
+    try {
+        const response = await fetch('{{ url_for("generate_report") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(reportData)
+        });
+        
+        const reportResult = await response.json();
+        
+        if (reportResult.success) {
+            // Create download link
+            const link = document.createElement('a');
+            link.href = 'data:application/pdf;base64,' + reportResult.pdf_data;
+            link.download = reportResult.filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } else {
+            alert('Error generating report: ' + reportResult.error);
+        }
+    } catch (error) {
+        alert('Network error generating report: ' + error.message);
+    }
+}
+</script>
+{% endblock %}
